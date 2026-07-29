@@ -10,42 +10,42 @@ resource "azurerm_network_security_group" "project-nsg" {
   name                = "project-nsg"
   location            = azurerm_resource_group.autoscale-project-rg.location
   resource_group_name = azurerm_resource_group.autoscale-project-rg.name
-    security_rule {
-        name                       = "Allow-HTTP"
-        priority                   = 100
-        direction                  = "Inbound"
-        access                     = "Allow"
-        protocol                   = "Tcp"
-        source_port_range          = "*"
-        destination_port_range     = "80"
-        source_address_prefix      = "*"
-        destination_address_prefix = "*"
-    }
+  security_rule {
+    name                       = "Allow-HTTP"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "80"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
 
-    security_rule {
-        name                       = "Allow-HTTPS"
-        priority                   = 101
-        direction                  = "Inbound"
-        access                     = "Allow"
-        protocol                   = "Tcp"
-        source_port_range          = "*"
-        destination_port_range     = "443"
-        source_address_prefix      = "*"
-        destination_address_prefix = "*"
-    }
+  security_rule {
+    name                       = "Allow-HTTPS"
+    priority                   = 101
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "443"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
 
-    # allow SSH from a specific IP address
-    security_rule {
-        name                       = "Allow-SSH"
-        priority                   = 102
-        direction                  = "Inbound"
-        access                     = "Allow"
-        protocol                   = "Tcp"
-        source_port_range          = "*"
-        destination_port_range     = "22"
-        source_address_prefix      = "*"
-        destination_address_prefix = "*"    
-    }
+  # allow SSH from a specific IP address
+  security_rule {
+    name                       = "Allow-SSH"
+    priority                   = 102
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "22"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
 }
 
 # virtual network + subnet + network security group association
@@ -100,7 +100,7 @@ resource "azurerm_lb_backend_address_pool" "project-lb-backend-pool" {
 resource "azurerm_lb_probe" "project-lb-health-probe" {
   loadbalancer_id = azurerm_lb.project-lb.id
   name            = "http-probe"
-  protocol        = "http"
+  protocol        = "Http"
   port            = 80
 }
 
@@ -112,7 +112,7 @@ resource "azurerm_lb_rule" "project-lb-rule" {
   frontend_port                  = 80
   backend_port                   = 80
   frontend_ip_configuration_name = azurerm_lb.project-lb.frontend_ip_configuration[0].name
-  backend_address_pool_ids        = [azurerm_lb_backend_address_pool.project-lb-backend-pool.id]
+  backend_address_pool_ids       = [azurerm_lb_backend_address_pool.project-lb-backend-pool.id]
 }
 
 
@@ -133,7 +133,7 @@ resource "azurerm_nat_gateway" "nat_gateway" {
 }
 
 resource "azurerm_subnet_nat_gateway_association" "nat_gateway_subnet_association" {
-  subnet_id      = azurerm_subnet.project-subnet2.id
+  subnet_id      = azurerm_virtual_network.project-vnet.subnet.*.id[0]
   nat_gateway_id = azurerm_nat_gateway.nat_gateway.id
 }
 

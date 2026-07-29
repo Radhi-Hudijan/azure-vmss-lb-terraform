@@ -3,36 +3,50 @@ resource "random_pet" "lb_hostname" {
 
 resource "azurerm_resource_group" "autoscale-project-rg" {
   name     = "autoscale-project-rg"
-  location = var.location
+  location = var.allowed_location
 }
 
 resource "azurerm_network_security_group" "project-nsg" {
   name                = "project-nsg"
   location            = azurerm_resource_group.autoscale-project-rg.location
   resource_group_name = azurerm_resource_group.autoscale-project-rg.name
-  security_rule {
-    name                       = "Allow-HTTP"
-    priority                   = 100
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "80"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
-  }
+    security_rule {
+      name                       = "Allow-HTTP"
+      priority                   = 100
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "80"
+      source_address_prefix      = "AzureLoadBalancer"
+      destination_address_prefix = "*"
+    }
 
-  security_rule {
-    name                       = "Allow-HTTPS"
-    priority                   = 101
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "443"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
-  }
+    security_rule {
+      name                       = "Allow-HTTPS"
+      priority                   = 101
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "443"
+      source_address_prefix      = "AzureLoadBalancer"
+      destination_address_prefix = "*"
+    }
+
+    # allow http and https traffic from the internet
+      security_rule {
+      name                       = "Allow-HTTP-HTTPS"
+      priority                   = 103
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_ranges    = ["80", "443"]
+      source_address_prefix      = "internet"
+      destination_address_prefix = "*"
+    }
+
 
   # allow SSH from a specific IP address
   security_rule {
@@ -102,6 +116,7 @@ resource "azurerm_lb_probe" "project-lb-health-probe" {
   name            = "http-probe"
   protocol        = "Http"
   port            = 80
+    request_path    = "/"
 }
 
 # load balancer rule
